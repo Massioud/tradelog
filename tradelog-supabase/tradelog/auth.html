@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeLog — Connexion</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0a0b;--bg2:#111113;--bg3:#18181c;
+  --border:#2a2a32;--border2:#3a3a45;
+  --text:#e8e8f0;--text2:#8888a0;
+  --accent:#00e5a0;--accent2:#00b87c;--red:#ff4d6d;
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;
+  --r:8px;--r2:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.container{width:100%;max-width:400px;padding:24px;}
+
+/* LOGO */
+.logo-wrap{text-align:center;margin-bottom:36px;}
+.logo-mark{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent);letter-spacing:-1px;}
+.logo-tagline{font-size:12px;color:var(--text2);margin-top:4px;letter-spacing:.12em;text-transform:uppercase;}
+
+/* TABS */
+.tabs{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:4px;margin-bottom:24px;}
+.tab{flex:1;text-align:center;padding:9px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .2s;}
+.tab.active{background:var(--bg3);color:var(--text);}
+
+/* FORM */
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin-bottom:6px;}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);padding:11px 14px;font-family:var(--sans);font-size:14px;outline:none;transition:border-color .15s;}
+.form-input:focus{border-color:var(--accent);}
+.form-input::placeholder{color:var(--text2);}
+
+/* BTN */
+.btn-submit{width:100%;padding:12px;background:var(--accent);color:#000;border:none;border-radius:var(--r);font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;margin-top:8px;}
+.btn-submit:hover{background:var(--accent2);}
+.btn-submit:disabled{opacity:.5;cursor:not-allowed;}
+
+/* ERROR / SUCCESS */
+.msg{padding:10px 14px;border-radius:var(--r);font-size:13px;margin-bottom:16px;display:none;}
+.msg.error{background:rgba(255,77,109,.12);border:1px solid rgba(255,77,109,.3);color:#ff6b84;}
+.msg.success{background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);color:var(--accent);}
+.msg.show{display:block;}
+
+/* DIVIDER */
+.divider{display:flex;align-items:center;gap:10px;margin:20px 0;color:var(--text2);font-size:12px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* FOOTER */
+.footer-note{text-align:center;font-size:12px;color:var(--text2);margin-top:20px;}
+
+/* LOADING SPINNER */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* STRENGTH METER */
+.strength-bar{height:3px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden;}
+.strength-fill{height:100%;border-radius:2px;transition:width .3s,background .3s;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="logo-wrap">
+    <div class="logo-mark">TradeLog</div>
+    <div class="logo-tagline">Suivi de trading professionnel</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-login" onclick="switchTab('login')">Connexion</div>
+    <div class="tab" id="tab-register" onclick="switchTab('register')">Créer un compte</div>
+  </div>
+
+  <div id="msg" class="msg"></div>
+
+  <!-- LOGIN FORM -->
+  <div id="form-login">
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input type="email" id="login-email" class="form-input" placeholder="vous@exemple.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mot de passe</label>
+      <input type="password" id="login-password" class="form-input" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn-submit" id="btn-login" onclick="handleLogin()">Se connecter</button>
+    <div style="text-align:center;margin-top:14px;">
+      <span style="font-size:12px;color:var(--text2);cursor:pointer;text-decoration:underline;" onclick="handleForgot()">Mot de passe oublié ?</span>
+    </div>
+  </div>
+
+  <!-- REGISTER FORM -->
+  <div id="form-register" style="display:none;">
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input type="email" id="reg-email" class="form-input" placeholder="vous@exemple.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mot de passe</label>
+      <input type="password" id="reg-password" class="form-input" placeholder="Minimum 8 caractères" autocomplete="new-password" oninput="checkStrength(this.value)">
+      <div class="strength-bar"><div class="strength-fill" id="strength-fill" style="width:0%"></div></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirmer le mot de passe</label>
+      <input type="password" id="reg-confirm" class="form-input" placeholder="••••••••" autocomplete="new-password">
+    </div>
+    <button class="btn-submit" id="btn-register" onclick="handleRegister()">Créer mon compte</button>
+  </div>
+
+  <div class="footer-note">Tes données sont privées et sécurisées.<br>Aucune donnée partagée avec des tiers.</div>
+</div>
+
+<script>
+// ─── CONFIG SUPABASE ───────────────────────────────────────────
+// Remplace ces valeurs par celles de ton projet Supabase :
+// Dashboard Supabase → Settings → API
+const SUPABASE_URL  = 'https://iuuryxeqntideacyvsbc.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1dXJ5eGVxbnRpZGVhY3l2c2JjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1NTEyMTgsImV4cCI6MjA5MTEyNzIxOH0.Z9SBOBsEg1IGqd_YvQiAjIImB5gdhh6XGCLP1SZ8aKk';
+// ──────────────────────────────────────────────────────────────
+
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// Redirect si déjà connecté
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  if(session) window.location.href='index.html';
+})();
+
+function switchTab(tab){
+  document.getElementById('form-login').style.display    = tab==='login'    ? '' : 'none';
+  document.getElementById('form-register').style.display = tab==='register' ? '' : 'none';
+  document.getElementById('tab-login').classList.toggle('active',    tab==='login');
+  document.getElementById('tab-register').classList.toggle('active', tab==='register');
+  hideMsg();
+}
+
+function showMsg(text, type='error'){
+  const el=document.getElementById('msg');
+  el.textContent=text; el.className='msg '+type+' show';
+}
+function hideMsg(){document.getElementById('msg').className='msg';}
+
+function setLoading(btnId, loading){
+  const btn=document.getElementById(btnId);
+  if(loading){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Chargement...';}
+  else{btn.disabled=false;btn.textContent=btnId==='btn-login'?'Se connecter':'Créer mon compte';}
+}
+
+function checkStrength(pw){
+  const fill=document.getElementById('strength-fill');
+  let score=0;
+  if(pw.length>=8)score++;
+  if(/[A-Z]/.test(pw))score++;
+  if(/[0-9]/.test(pw))score++;
+  if(/[^A-Za-z0-9]/.test(pw))score++;
+  const colors=['#ff4d6d','#f4a435','#4d9fff','#00e5a0'];
+  const widths=['25%','50%','75%','100%'];
+  fill.style.width=pw.length?widths[score-1]||'25%':'0%';
+  fill.style.background=pw.length?colors[score-1]||'#ff4d6d':'transparent';
+}
+
+async function handleLogin(){
+  hideMsg();
+  const email=document.getElementById('login-email').value.trim();
+  const password=document.getElementById('login-password').value;
+  if(!email||!password){showMsg('Remplis tous les champs');return;}
+  setLoading('btn-login',true);
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  setLoading('btn-login',false);
+  if(error){showMsg(error.message==='Invalid login credentials'?'Email ou mot de passe incorrect':error.message);return;}
+  window.location.href='index.html';
+}
+
+async function handleRegister(){
+  hideMsg();
+  const email=document.getElementById('reg-email').value.trim();
+  const password=document.getElementById('reg-password').value;
+  const confirm=document.getElementById('reg-confirm').value;
+  if(!email||!password||!confirm){showMsg('Remplis tous les champs');return;}
+  if(password.length<8){showMsg('Le mot de passe doit contenir au moins 8 caractères');return;}
+  if(password!==confirm){showMsg('Les mots de passe ne correspondent pas');return;}
+  setLoading('btn-register',true);
+  const {error}=await sb.auth.signUp({email,password});
+  setLoading('btn-register',false);
+  if(error){showMsg(error.message);return;}
+  showMsg('Compte créé ! Vérifie ton email pour confirmer puis connecte-toi.','success');
+  setTimeout(()=>switchTab('login'),3000);
+}
+
+async function handleForgot(){
+  const email=document.getElementById('login-email').value.trim();
+  if(!email){showMsg('Entre ton email ci-dessus pour recevoir le lien');return;}
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/index.html'});
+  if(error){showMsg(error.message);return;}
+  showMsg('Email de réinitialisation envoyé !','success');
+}
+
+// Enter key
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(document.getElementById('form-login').style.display!=='none') handleLogin();
+  else handleRegister();
+});
+</script>
+</body>
+</html>
